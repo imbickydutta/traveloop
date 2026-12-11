@@ -1,4 +1,4 @@
-import { EnvelopeSimple, FacebookLogo, InstagramLogo } from "@phosphor-icons/react";
+import { EnvelopeSimple, FacebookLogo, InstagramLogo } from "@phosphor-icons/react/dist/ssr";
 
 export const socialLinks = [
   { label: "Facebook", href: "https://www.facebook.com/people/Bidesh-and-Beyond/61590496418421/", Icon: FacebookLogo },

@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async rewrites() {
+    return {
+      afterFiles: [{ source: "/Links", destination: "/links" }],
+    };
+  },
   images: {
     // Serve modern formats — browser picks the smallest it supports
     formats: ["image/avif", "image/webp"],

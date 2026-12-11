@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
+import Link from "next/link";
 import TripsCarousel from "./TripsCarousel";
 import StarfieldCanvas from "@/components/ui/StarfieldCanvas";
 import type { Trip } from "@/types/trip";
@@ -18,7 +19,7 @@ const item: Variants = {
 
 export default function TheLineUp({ trips }: { trips: Trip[] }) {
   return (
-    <section id="lineup" className="relative h-[100dvh] sm:min-h-[100dvh] sm:py-28 flex flex-col justify-center overflow-hidden pt-16 pb-6 sm:py-28 snap-start">
+    <section id="lineup" className="relative flex h-[100dvh] snap-start flex-col justify-center overflow-hidden pt-16 pb-6 sm:h-auto sm:min-h-[100dvh] sm:pt-24 sm:pb-8">
 
       {/* ── Fixed background — persists into featured trips as you scroll ── */}
       <div className="fixed inset-0 pointer-events-none" style={{
@@ -47,7 +48,7 @@ export default function TheLineUp({ trips }: { trips: Trip[] }) {
         viewport={{ once: true, amount: 0.35 }}
       >
         {/* ── Section header ── */}
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 mb-4 sm:mb-12">
+        <div className="relative mx-auto mb-4 max-w-7xl px-4 sm:mb-8 sm:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div>
               {/* Desktop: label above heading */}
@@ -91,15 +92,15 @@ export default function TheLineUp({ trips }: { trips: Trip[] }) {
         {/* ── Bottom CTA ── */}
         <motion.div
           variants={item}
-          className="hidden sm:flex relative max-w-7xl mx-auto px-4 sm:px-6 mt-4 sm:mt-12 justify-center"
+          className="relative mx-auto mt-6 hidden max-w-7xl justify-center px-6 sm:flex"
         >
-          <a
+          <Link
             href="/trips"
             className="inline-flex items-center gap-2 border border-white/15 hover:border-white/30 text-white/60 hover:text-white text-sm font-medium px-6 py-3 rounded-full transition-all duration-200 hover:bg-white/5"
           >
             View all trips
             <span className="text-[#00e676]">→</span>
-          </a>
+          </Link>
         </motion.div>
       </motion.div>
     </section>
