@@ -75,6 +75,7 @@ export interface Trip {
 
   pricePerPaxINR: number;
   bookingAdvance?: string;
+  bookingDue?: string;
   earlyBirdPercent?: number;
 
   attractions: string[];

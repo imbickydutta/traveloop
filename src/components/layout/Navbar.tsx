@@ -11,9 +11,10 @@ import { socialLinks } from "@/components/shared/social-links";
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Trips", href: "/trips" },
+  { label: "Links", href: "/links" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ solid = false }: { solid?: boolean }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
 
@@ -64,12 +65,7 @@ export default function Navbar() {
 
       {/* ── Header — z-[65] so it always sits above the mobile overlay ── */}
       <motion.header
-        className="fixed top-0 left-0 right-0 z-[65]"
-        style={{
-          background:           "transparent",
-          borderBottom:         "none",
-          transition:           "none",
-        }}
+        className={`fixed inset-x-0 top-0 z-[65] ${solid ? "border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur-md" : ""}`}
         initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}

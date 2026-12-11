@@ -1,319 +1,180 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import { ArrowRight, MagnifyingGlass, WhatsappLogo, X } from "@phosphor-icons/react";
 import { tripEnquiryUrl, whatsappUrl } from "@/data/departures";
-import Ticker from "@/components/shared/Ticker";
+import { formatINR } from "@/lib/trip-pricing";
 import type { Trip } from "@/types/trip";
 
-const BRAND_GOLD = "#e8b84b";
-
-interface Props {
-  initialTrips: Trip[];
-}
-
-function matchesQuery(trip: Trip, query: string): boolean {
-  const haystack = [trip.name, trip.destination, ...trip.attractions]
-    .join(" ")
-    .toLowerCase();
+function matchesQuery(trip: Trip, query: string) {
+  const haystack = [trip.name, trip.destination, ...trip.attractions].join(" ").toLowerCase();
   return haystack.includes(query.toLowerCase());
 }
 
-export default function TripsBrowser({ initialTrips }: Props) {
+export default function TripsBrowser({ initialTrips }: { initialTrips: Trip[] }) {
   const [query, setQuery] = useState("");
-
   const trimmedQuery = query.trim();
-  const filteredTrips = useMemo(() => {
-    if (!trimmedQuery) return initialTrips;
-    return initialTrips.filter((trip) => matchesQuery(trip, trimmedQuery));
-  }, [initialTrips, trimmedQuery]);
+  const filteredTrips = trimmedQuery ? initialTrips.filter((trip) => matchesQuery(trip, trimmedQuery)) : initialTrips;
+  const months = [...new Set(filteredTrips.flatMap((trip) => trip.month))];
 
   return (
-    <div className="pt-20 sm:pt-24 pb-16">
-      {/* Page header */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-8 sm:mb-12">
-        <div className="flex items-center justify-between mb-3">
-          <p
-            className="text-xs font-bold tracking-[0.25em] uppercase"
-            style={{ color: BRAND_GOLD }}
-          >
-            Upcoming Group Trips
-          </p>
-        </div>
-        <h1 className="font-script font-bold text-white text-4xl sm:text-6xl leading-none mb-4">
-          Find Your{" "}
-          <span className="italic" style={{ color: BRAND_GOLD }}>
-            Next Adventure
-          </span>
-        </h1>
-        <p className="text-white/40 text-sm sm:text-base mb-6">
-          {initialTrips.length} upcoming departures
-        </p>
+    <div className="relative isolate mx-auto max-w-7xl px-5 pb-16 pt-24 sm:px-8 sm:pb-24 sm:pt-28">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_40%_90%_at_62%_0%,#2b2111_0%,transparent_82%)] opacity-70" />
 
-        {/* Search bar */}
-        <div className="relative max-w-md">
-          <MagnifyingGlass
-            size={18}
-            weight="bold"
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30"
-          />
+      <header className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between lg:mb-10">
+        <div>
+          <h1 className="font-script text-[2rem] font-bold leading-tight sm:text-5xl lg:text-[3.5rem]">Upcoming group trips</h1>
+          <p className="mt-3 text-sm text-white/70 sm:text-base">Small groups, typically 12–16 travellers.</p>
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#e8b84b]" />
           <input
             type="search"
             aria-label="Search destinations"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a destination — Bali, Kenya, Vietnam…"
-            className="w-full text-sm text-white/90 rounded-xl pl-11 pr-10 py-3 outline-none transition-all"
-            style={{
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              caretColor: BRAND_GOLD,
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.borderColor = `${BRAND_GOLD}55`;
-              e.currentTarget.style.boxShadow = `0 0 0 3px ${BRAND_GOLD}15`;
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search destinations"
+            className="w-full rounded-xl border border-white/15 bg-[#151515] py-3 pl-11 pr-11 text-sm text-white placeholder:text-white/55 focus:border-[#e8b84b] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70 transition-colors"
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-white/65 hover:text-white focus-visible:outline-2 focus-visible:outline-[#e8b84b]"
             >
-              <X size={16} weight="bold" />
+              <X size={16} weight="bold" aria-hidden="true" />
             </button>
           )}
         </div>
-      </section>
+      </header>
 
-      {/* Body */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        {filteredTrips.length === 0 ? (
-          trimmedQuery ? (
-            <SearchEmptyState query={trimmedQuery} />
-          ) : (
-            <EmptyState />
-          )
-        ) : (
-          [...new Set(filteredTrips.flatMap((trip) => trip.month))].map((month) => (
-            <section key={month} className="mb-10">
-              <h2 className="mb-4 text-xl font-semibold text-[#e8b84b]">{month}</h2>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {filteredTrips.filter((trip) => trip.month.includes(month)).map((trip) => (
-                  <TripCard key={trip.id} trip={trip} />
-                ))}
-              </div>
-            </section>
-          ))
-        )}
-      </section>
+      {months.length === 0 ? (
+        <EmptyState query={trimmedQuery} />
+      ) : (
+        <div className="space-y-10 sm:space-y-14">
+          {months.map((month, monthIndex) => {
+            const trips = filteredTrips.filter((trip) => trip.month.includes(month));
+
+            return (
+              <section key={month} aria-label={month}>
+                <div className="mb-4 flex items-center gap-4 sm:mb-5">
+                  <h2 className="shrink-0 font-script text-lg font-bold text-[#e8b84b] sm:text-2xl">{month}</h2>
+                  <div aria-hidden="true" className="h-px flex-1 bg-white/15" />
+                </div>
+                <div className={trips.length === 1 ? undefined : "grid gap-5 md:grid-cols-2 md:gap-6"}>
+                  {trips.map((trip, index) => (
+                    <TripCard key={trip.id} trip={trip} wide={trips.length === 1} eager={monthIndex === 0 && index === 0} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-/* ─────────────────────────── Trip card ─────────────────────────── */
-
-function TripCard({ trip }: { trip: Trip }) {
-  const accent = trip.accentColor;
-  const tickerItems = [
-    ...trip.attractions,
-    trip.durationShort,
-    ...(trip.seatsLeft != null ? [`${trip.seatsLeft} seats left`] : []),
-  ];
+function TripCard({ trip, wide, eager }: { trip: Trip; wide: boolean; eager: boolean }) {
+  const price = formatINR(trip.pricePerPaxINR, Number.isInteger(trip.pricePerPaxINR) ? 0 : 2);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
-      className="relative isolate overflow-hidden rounded-2xl"
-      style={{
-        background: "#121212",
-        border: "1px solid rgba(255,255,255,0.06)",
-        boxShadow: `0 24px 60px rgba(0,0,0,0.45), 0 0 0 1px ${accent}10`,
-      }}
-    >
-      {/* Hero image */}
-      <div className="relative h-[240px] overflow-hidden">
+    <article className={`group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#151515] shadow-[0_16px_42px_rgba(0,0,0,0.22)] transition-colors hover:border-[#e8b84b]/55 ${wide ? "md:grid md:grid-cols-[1.18fr_0.82fr]" : ""}`}>
+      <div className={`relative isolate flex aspect-[3/2] items-end overflow-hidden bg-[#24211a] sm:aspect-[16/9] ${wide ? "md:aspect-auto md:min-h-[22rem]" : ""}`}>
         {trip.images[0] && (
           <Image
             src={trip.images[0]}
-            alt={trip.name}
+            alt=""
             fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, 50vw"
+            loading={eager ? "eager" : undefined}
+            sizes={wide ? "(min-width: 1280px) 720px, (min-width: 768px) 60vw, 100vw" : "(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"}
+            className="-z-20 object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.035]"
           />
         )}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(to bottom, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.6) 100%)",
-          }}
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.96),rgba(0,0,0,0.48)_36%,transparent_72%)]" />
 
-        {/* Status badge top-left */}
-        {trip.status !== "available" && (
-          <div className="absolute top-3 left-3">
-            <span
-              className="text-[10px] font-black tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
-              style={{
-                background: `${accent}22`,
-                color: accent,
-                border: `1px solid ${accent}44`,
-              }}
-            >
-              {trip.status === "filling-fast" ? "Filling Fast" : "Sold Out"}
-            </span>
-          </div>
+        {trip.status !== "available" ? (
+          <p className="absolute left-4 top-4 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-xs font-semibold text-white sm:left-6 sm:top-6">
+            {trip.status === "sold-out" ? "Sold out" : "Filling fast"}
+          </p>
+        ) : trip.seatsLeft != null && trip.seatsLeft < 8 ? (
+          <p className="absolute left-4 top-4 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-xs font-semibold text-white sm:left-6 sm:top-6">
+            {trip.seatsLeft} seats left
+          </p>
+        ) : null}
+
+        <div className="w-full px-4 pb-4 pt-10 sm:px-6 sm:pb-6">
+          <p className="mb-1.5 text-xs font-semibold text-[#f3d58f] sm:text-sm">
+            {trip.dateDisplay} <span className="mx-1 text-white/55">·</span> {trip.durationShort}
+          </p>
+          <h3 className="max-w-xl text-pretty font-script text-[1.35rem] font-bold leading-tight text-white sm:text-3xl">
+            {trip.name}
+          </h3>
+        </div>
+      </div>
+
+      <div className={`flex flex-1 flex-col p-4 sm:p-6 ${wide ? "md:p-7 lg:p-8" : ""}`}>
+        <p className="text-pretty text-sm leading-relaxed text-white/80 sm:text-base">{trip.tagline}</p>
+        {trip.attractions.length > 0 && (
+          <p className="mt-2 text-xs leading-relaxed text-white/65 sm:text-sm">
+            {trip.attractions.slice(0, 3).join(" · ")}
+          </p>
         )}
 
-        {/* Seats-left badge top-right */}
-        {trip.seatsLeft != null &&
-          trip.seatsLeft < 8 &&
-          trip.status !== "sold-out" && (
-            <div className="absolute top-3 right-3">
-              <span
-                className="text-[10px] font-black tracking-[0.15em] uppercase px-2.5 py-1 rounded-full"
-                style={{
-                  background: "rgba(0,0,0,0.55)",
-                  color: "#fff",
-                  border: "1px solid rgba(255,255,255,0.15)",
-                  backdropFilter: "blur(6px)",
-                }}
-              >
-                {trip.seatsLeft} seats left
-              </span>
-            </div>
-          )}
-      </div>
+        <div className="mt-auto pt-5">
+          <div className="border-t border-white/12 pt-4">
+            <p className="text-xs font-medium text-white/70">{trip.bookingDue ? "Estimated total per person" : "Price per person"}</p>
+            <p className="mt-1 text-[1.65rem] font-bold leading-tight tracking-tight text-[#f3d58f] tabular-nums sm:text-3xl">{price}</p>
+            {trip.bookingDue ? (
+              <p className="mt-1 text-sm text-white/75"><strong className="font-semibold text-white">{trip.bookingDue}</strong> due at booking, incl. GST and TCS</p>
+            ) : trip.bookingAdvance && (
+              <p className="mt-1 text-sm text-white/75"><strong className="font-semibold text-white">{trip.bookingAdvance}</strong> booking advance</p>
+            )}
+          </div>
 
-      {/* Info */}
-      <div className="px-5 py-5 flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-base leading-none">{trip.flag}</span>
-          <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-white/40">
-            {trip.destination}
-          </p>
-        </div>
-
-        <h3 className="font-script font-bold text-white text-2xl sm:text-3xl leading-tight">
-          {trip.name}
-        </h3>
-
-        {/* Dates + duration pills */}
-        <div className="flex flex-wrap gap-2">
-          <span
-            className="text-xs font-bold px-3 py-1 rounded-full"
-            style={{
-              background: `${accent}14`,
-              color: accent,
-              border: `1px solid ${accent}33`,
-            }}
-          >
-            {trip.dateDisplay}
-          </span>
-          <span
-            className="text-xs font-bold px-3 py-1 rounded-full"
-            style={{
-              background: "rgba(255,255,255,0.04)",
-              color: "rgba(255,255,255,0.6)",
-              border: "1px solid rgba(255,255,255,0.08)",
-            }}
-          >
-            {trip.durationShort}
-          </span>
-        </div>
-
-        {/* Ticker */}
-        <div
-          className="rounded-lg py-2 mt-1"
-          style={{ background: `${accent}0c`, border: `1px solid ${accent}1e` }}
-        >
-          <Ticker items={tickerItems} accent={accent} />
-        </div>
-
-        {/* Price */}
-        <div>
-          <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-white/30">
-            {trip.bookingAdvance ? "Booking advance per person" : "Per person"}
-          </p>
-          <p
-            className="font-script font-bold text-2xl mt-0.5"
-            style={{ color: accent }}
-          >
-            {trip.bookingAdvance ?? `₹${trip.pricePerPaxINR.toLocaleString("en-IN")}`}
-          </p>
-        </div>
-
-        {/* CTAs */}
-        <div className="flex gap-3 mt-2">
-          <Link
-            href={`/trips/${trip.slug}`}
-            aria-label={`View itinerary for ${trip.name}`}
-            className="flex-1 rounded-xl py-3 text-center text-xs font-bold uppercase tracking-[0.1em] after:absolute after:inset-0 after:z-10 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white/80"
-            style={{
-              background: `${accent}18`,
-              border: `1px solid ${accent}44`,
-              color: "#fff",
-            }}
-          >
-            Itinerary
-          </Link>
-          <a
-            href={tripEnquiryUrl(trip)}
-            className="relative z-20 flex-1 rounded-xl py-3 text-center text-xs font-bold uppercase tracking-[0.1em] transition-all duration-200 hover:brightness-110"
-            style={{
-              background: "#25d366",
-              color: "#fff",
-              boxShadow: "0 4px 16px rgba(37,211,102,0.3)",
-            }}
-          >
-            Talk to Us
-          </a>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <Link
+              href={`/trips/${trip.slug}`}
+              aria-label={`View itinerary for ${trip.name}`}
+              className="inline-flex min-h-10 items-center gap-2 rounded-md text-sm font-bold text-[#e8b84b] after:absolute after:inset-0 after:z-10 after:cursor-pointer after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#e8b84b]"
+            >
+              View itinerary <ArrowRight size={17} weight="bold" aria-hidden="true" />
+            </Link>
+            <a
+              href={tripEnquiryUrl(trip)}
+              className="relative z-20 inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-white/75 transition-colors hover:text-[#64e095] focus-visible:outline-2 focus-visible:outline-[#64e095]"
+            >
+              <WhatsappLogo size={18} weight="bold" aria-hidden="true" />
+              WhatsApp
+            </a>
+          </div>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 }
 
-/* ─────────────────────────── Empty states ─────────────────────────── */
-
-function EmptyState() {
+function EmptyState({ query }: { query: string }) {
   return (
-    <div className="flex flex-col items-center text-center py-16 sm:py-24 gap-4">
-      <div className="text-5xl">✈️</div>
-      <h3 className="text-white font-bold text-xl">No trips available right now</h3>
-      <p className="text-white/40 text-sm">Check back soon — new trips are added regularly</p>
-    </div>
-  );
-}
-
-function SearchEmptyState({ query }: { query: string }) {
-  return (
-    <div className="flex flex-col items-center text-center py-16 sm:py-24 gap-4">
-      <div className="text-5xl">🗺️</div>
-      <h3 className="text-white font-bold text-xl">
-        We don&rsquo;t have &ldquo;{query}&rdquo; listed yet
-      </h3>
-      <p className="text-white/40 text-sm max-w-xs">
-        Ask us about future group departures to this destination.
+    <section className="rounded-2xl border border-white/15 bg-[#151515] px-5 py-12 text-center">
+      <h2 className="font-script text-xl font-bold">
+        {query ? <>No trips found for &ldquo;{query}&rdquo;</> : "No upcoming trips"}
+      </h2>
+      <p className="mt-3 text-sm text-white/70">
+        {query ? "Ask us about future group departures to this destination." : "Check back soon for new departures."}
       </p>
-      <a
-        href={whatsappUrl(`Hi! Are you planning any group trips to ${query}?`)}
-        className="mt-2 px-6 py-3 rounded-xl font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200 hover:brightness-110"
-        style={{ background: BRAND_GOLD, color: "#000" }}
-      >
-        Ask on WhatsApp
-      </a>
-    </div>
+      {query && (
+        <a
+          href={whatsappUrl(`Hi! Are you planning any group trips to ${query}?`)}
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#e8b84b] px-5 text-sm font-bold text-black hover:bg-[#f3d58f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8b84b]"
+        >
+          <WhatsappLogo size={18} weight="bold" aria-hidden="true" /> Ask on WhatsApp
+        </a>
+      )}
+    </section>
   );
 }

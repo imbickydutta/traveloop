@@ -148,6 +148,7 @@ export function tripEnquiryUrl(trip: Pick<Trip, "name" | "dateDisplay">) {
 }
 
 export function toTrip(departure: Departure): Trip {
+  const pricing = calculateTripPricing(departure.pricing);
   return {
     id: departure.slug,
     slug: departure.slug,
@@ -164,7 +165,8 @@ export function toTrip(departure: Departure): Trip {
     endDate: departure.endDate,
     durationShort: departure.duration,
     month: [departure.month],
-    pricePerPaxINR: calculateTripPricing(departure.pricing).total,
+    pricePerPaxINR: pricing.total,
+    bookingDue: formatINR(pricing.booking.total, Number.isInteger(pricing.booking.total) ? 0 : 2),
     bookingAdvance: formatINR(departure.pricing.advanceINR),
     attractions: departure.stops,
     type: "group",
