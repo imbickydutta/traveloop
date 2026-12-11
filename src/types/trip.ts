@@ -1,4 +1,14 @@
+import type { TripPricing } from "@/lib/trip-pricing";
+
 export type TripType = "group" | "curated";
+
+export interface ItineraryDay {
+  title: string;
+  location: string;
+  description: string;
+  note?: string;
+  photo: { src: string; alt: string; position?: string };
+}
 
 export interface TripDay {
   day: number;
@@ -8,6 +18,7 @@ export interface TripDay {
   image: string;
   side: "left" | "right";
   bullets: string[];
+  detail?: Omit<ItineraryDay, "title" | "location">;
 }
 
 export interface TripDisclaimer {
@@ -36,6 +47,7 @@ export interface TripPageConfig {
   exclusions:           string[];
   bookingAmount:        string;   // e.g. "₹65,000"
   finalPayment:         string;   // e.g. "USD 1,420"
+  pricing?: TripPricing;
   bookingInfoLines?:    string[]; // extra lines below pricing (phone, passport note, etc.)
   disclaimers:          TripDisclaimer[];
   slots?:               TripSlots;
@@ -62,6 +74,7 @@ export interface Trip {
   month: string[];
 
   pricePerPaxINR: number;
+  bookingAdvance?: string;
   earlyBirdPercent?: number;
 
   attractions: string[];

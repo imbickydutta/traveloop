@@ -6,10 +6,10 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import BrandReveal from "@/components/home/BrandReveal";
+import { socialLinks } from "@/components/shared/social-links";
 
 const NAV_LINKS = [
-  { label: "Website", href: "/" },
-  { label: "Highlights", href: "/#highlights" },
+  { label: "Home", href: "/" },
   { label: "Trips", href: "/trips" },
 ];
 
@@ -116,7 +116,8 @@ export default function Navbar() {
           </ul>
 
           {/* Desktop CTA */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden items-center gap-2 md:flex lg:gap-3">
+            <SocialIcons />
             <a
               href="https://wa.me/917001347896"
               target="_blank"
@@ -133,6 +134,8 @@ export default function Navbar() {
             className="md:hidden text-white p-2 rounded-lg hover:bg-white/10 transition-colors"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-menu"
           >
             <svg
               viewBox="0 0 22 22"
@@ -167,8 +170,10 @@ export default function Navbar() {
       {/* ── Mobile Menu Overlay — z-[55] (above BrandReveal z-45, below header z-65) ── */}
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
-            className="fixed inset-0 z-[55] bg-[#0a0a0a] flex flex-col pt-20 px-6"
+          <motion.nav
+            id="mobile-nav-menu"
+            aria-label="Mobile menu"
+            className="fixed inset-0 z-[55] flex flex-col overflow-y-auto bg-[#0a0a0a] px-6 pb-6 pt-20 md:hidden"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -208,12 +213,33 @@ export default function Navbar() {
                 <WhatsAppIcon />
                 WhatsApp Us
               </a>
+              <div className="mt-6 flex justify-center">
+                <SocialIcons onNavigate={() => setMobileOpen(false)} />
+              </div>
             </motion.div>
-
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function SocialIcons({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <ul aria-label="Social and email links" className="flex items-center gap-2 md:gap-1.5">
+      {socialLinks.map(({ label, href, Icon }) => (
+        <li key={label}>
+          <a
+            href={href}
+            aria-label={label}
+            onClick={onNavigate}
+            className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white/85 transition-colors hover:border-[#e8b84b]/70 hover:text-[#e8b84b] focus-visible:outline-2 focus-visible:outline-[#e8b84b] md:size-9"
+          >
+            <Icon size={19} aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

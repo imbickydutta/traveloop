@@ -1,17 +1,14 @@
-import { fetchTrips } from "@/lib/api/trips";
-import TripsBrowser from "@/components/trips/TripsBrowser";
 import Navbar from "@/components/layout/Navbar";
+import TripsBrowser from "@/components/trips/TripsBrowser";
+import { departures, toTrip } from "@/data/departures";
 
-export const metadata = {
-  title: "All Trips — Find Your Next Adventure",
-};
+export const metadata = { title: "Upcoming Group Trips" };
 
-export default async function TripsPage() {
-  const { trips, total } = await fetchTrips({ revalidate: 3600 });
+export default function TripsPage() {
   return (
-    <main className="min-h-screen bg-[#0a0a0a]">
+    <main className="min-h-screen bg-[#0a0a0a] text-white">
       <Navbar />
-      <TripsBrowser initialTrips={trips} initialTotal={total} />
+      <TripsBrowser initialTrips={departures.map(toTrip)} />
     </main>
   );
 }

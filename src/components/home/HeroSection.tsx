@@ -4,9 +4,10 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { departures, whatsappUrl } from "@/data/departures";
 import { ArrowRight } from "@phosphor-icons/react";
 
-const DESTINATIONS = ["Thailand", "Egypt", "Bali", "Kenya", "Maldives", "Japan"];
+const DESTINATIONS = departures.map(({ destination }) => destination);
 const TYPE_MS   = 110;
 const DELETE_MS = 65;
 const PAUSE_MS  = 1800;
@@ -30,8 +31,11 @@ function TypewriterPlace() {
       const t = setTimeout(() => setText(text.slice(0, -1)), DELETE_MS);
       return () => clearTimeout(t);
     }
-    setDelete(false);
-    setIdx((i) => (i + 1) % DESTINATIONS.length);
+    const t = setTimeout(() => {
+      setDelete(false);
+      setIdx((i) => (i + 1) % DESTINATIONS.length);
+    }, DELETE_MS);
+    return () => clearTimeout(t);
   }, [text, deleting, idx]);
 
   return (
@@ -46,11 +50,7 @@ function TypewriterPlace() {
   );
 }
 
-const HERO_IMAGES = [
-  "/images/hero/hero-1.jpg",
-  "/images/hero/hero-2.jpg",
-  "/images/hero/hero-3.jpg",
-];
+const HERO_IMAGES = departures.map(({ image }) => `/images/trips/2027/${image}.jpg`);
 
 export default function HeroSection() {
   const [current, setCurrent] = useState(0);
@@ -138,9 +138,8 @@ export default function HeroSection() {
           transition={{ delay: 0.65, duration: 0.6 }}
         >
           {[
-            { value: "500+", label: "Travellers" },
-            { value: "12",   label: "Destinations" },
-            { value: "4.9★", label: "Rated" },
+            { value: "12–16", label: "Typical group size" },
+            { value: String(departures.length), label: "Upcoming departures" },
           ].map(({ value, label }) => (
             <div key={label} className="flex flex-col items-center">
               <span className="text-base sm:text-lg font-black text-white leading-none">{value}</span>
@@ -165,10 +164,10 @@ export default function HeroSection() {
           </Link>
 
           <Link
-            href="/curated"
+            href={whatsappUrl("Hi! I’d like to know more about your upcoming group trips.")}
             className="inline-flex items-center gap-1.5 border border-white/30 hover:border-white/70 text-white font-bold text-xs sm:text-sm tracking-widest uppercase px-5 sm:px-8 py-3 sm:py-4 rounded-full transition-all duration-300 backdrop-blur-sm hover:bg-white/10"
           >
-            Plan My Vibe
+            WhatsApp Us
           </Link>
         </motion.div>
       </div>

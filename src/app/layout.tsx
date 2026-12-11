@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit, Comfortaa } from "next/font/google";
 import "./globals.css";
-import FloatingWhatsAppButton from "@/components/shared/FloatingWhatsAppButton";
 
 const outfit = Outfit({
   variable: "--font-sans",
@@ -25,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Bidesh and Beyond",
   },
   description:
-    "Join epic group trips to Egypt, Kenya, Bali and more. Or get a curated plan built just for you. Trips set hai. Full vibe check.",
+    "Small-group trips to Kenya, Kazakhstan, Bali and Vietnam.",
   keywords: ["group travel", "travel packages", "egypt trip", "kenya safari", "bali travel", "india travel group"],
   openGraph: {
     title: "Bidesh and Beyond — Group Travel, Full Vibe",
@@ -55,7 +54,6 @@ export default function RootLayout({
     <html lang="en" className={`${outfit.variable} ${comfortaa.variable} h-full`}>
       <body className="min-h-full flex flex-col antialiased bg-[#0a0a0a]">
         {children}
-        <FloatingWhatsAppButton />
       </body>
     </html>
   );

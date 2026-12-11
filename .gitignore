@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# Local trip brochures and source material
+/trip-details/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

@@ -5,8 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
-import TalkToUsModal from "@/components/home/TalkToUsModal";
-import PlanTripModal from "@/components/home/PlanTripModal";
+import { tripEnquiryUrl, whatsappUrl } from "@/data/departures";
 import Ticker from "@/components/shared/Ticker";
 import type { Trip } from "@/types/trip";
 
@@ -14,7 +13,6 @@ const BRAND_GOLD = "#e8b84b";
 
 interface Props {
   initialTrips: Trip[];
-  initialTotal: number;
 }
 
 function matchesQuery(trip: Trip, query: string): boolean {
@@ -24,9 +22,7 @@ function matchesQuery(trip: Trip, query: string): boolean {
   return haystack.includes(query.toLowerCase());
 }
 
-export default function TripsBrowser({ initialTrips, initialTotal }: Props) {
-  const [modalTrip, setModalTrip] = useState<Trip | null>(null);
-  const [planModalOpen, setPlanModalOpen] = useState(false);
+export default function TripsBrowser({ initialTrips }: Props) {
   const [query, setQuery] = useState("");
 
   const trimmedQuery = query.trim();
@@ -44,14 +40,8 @@ export default function TripsBrowser({ initialTrips, initialTotal }: Props) {
             className="text-xs font-bold tracking-[0.25em] uppercase"
             style={{ color: BRAND_GOLD }}
           >
-            All Trips
+            Upcoming Group Trips
           </p>
-          <Link
-            href="/trips/calendar"
-            className="text-xs font-bold uppercase tracking-wide text-white/50 hover:text-white transition-colors"
-          >
-            Calendar view →
-          </Link>
         </div>
         <h1 className="font-script font-bold text-white text-4xl sm:text-6xl leading-none mb-4">
           Find Your{" "}
@@ -60,7 +50,7 @@ export default function TripsBrowser({ initialTrips, initialTotal }: Props) {
           </span>
         </h1>
         <p className="text-white/40 text-sm sm:text-base mb-6">
-          {initialTotal} {initialTotal === 1 ? "trip" : "trips"} available
+          {initialTrips.length} upcoming departures
         </p>
 
         {/* Search bar */}
@@ -71,10 +61,11 @@ export default function TripsBrowser({ initialTrips, initialTotal }: Props) {
             className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30"
           />
           <input
-            type="text"
+            type="search"
+            aria-label="Search destinations"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a destination — Bali, Kenya, Egypt…"
+            placeholder="Search a destination — Bali, Kenya, Vietnam…"
             className="w-full text-sm text-white/90 rounded-xl pl-11 pr-10 py-3 outline-none transition-all"
             style={{
               background: "rgba(255,255,255,0.04)",
@@ -107,47 +98,30 @@ export default function TripsBrowser({ initialTrips, initialTotal }: Props) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         {filteredTrips.length === 0 ? (
           trimmedQuery ? (
-            <SearchEmptyState
-              query={trimmedQuery}
-              onCustomise={() => setPlanModalOpen(true)}
-            />
+            <SearchEmptyState query={trimmedQuery} />
           ) : (
             <EmptyState />
           )
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredTrips.map((trip) => (
-              <TripCard
-                key={trip.id}
-                trip={trip}
-                onTalk={() => setModalTrip(trip)}
-              />
-            ))}
-          </div>
+          [...new Set(filteredTrips.flatMap((trip) => trip.month))].map((month) => (
+            <section key={month} className="mb-10">
+              <h2 className="mb-4 text-xl font-semibold text-[#e8b84b]">{month}</h2>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {filteredTrips.filter((trip) => trip.month.includes(month)).map((trip) => (
+                  <TripCard key={trip.id} trip={trip} />
+                ))}
+              </div>
+            </section>
+          ))
         )}
       </section>
-
-      {modalTrip && (
-        <TalkToUsModal
-          trip={modalTrip}
-          source="talk_to_us"
-          onClose={() => setModalTrip(null)}
-        />
-      )}
-
-      {planModalOpen && (
-        <PlanTripModal
-          initialQuery={trimmedQuery}
-          onClose={() => setPlanModalOpen(false)}
-        />
-      )}
     </div>
   );
 }
 
 /* ─────────────────────────── Trip card ─────────────────────────── */
 
-function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
+function TripCard({ trip }: { trip: Trip }) {
   const accent = trip.accentColor;
   const tickerItems = [
     ...trip.attractions,
@@ -160,7 +134,7 @@ function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="rounded-2xl overflow-hidden"
+      className="relative isolate overflow-hidden rounded-2xl"
       style={{
         background: "#121212",
         border: "1px solid rgba(255,255,255,0.06)",
@@ -270,13 +244,13 @@ function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
         {/* Price */}
         <div>
           <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-white/30">
-            Per person
+            {trip.bookingAdvance ? "Booking advance per person" : "Per person"}
           </p>
           <p
             className="font-script font-bold text-2xl mt-0.5"
             style={{ color: accent }}
           >
-            ₹{trip.pricePerPaxINR.toLocaleString("en-IN")}
+            {trip.bookingAdvance ?? `₹${trip.pricePerPaxINR.toLocaleString("en-IN")}`}
           </p>
         </div>
 
@@ -284,7 +258,8 @@ function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
         <div className="flex gap-3 mt-2">
           <Link
             href={`/trips/${trip.slug}`}
-            className="flex-1 text-center py-3 rounded-xl font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200"
+            aria-label={`View itinerary for ${trip.name}`}
+            className="flex-1 rounded-xl py-3 text-center text-xs font-bold uppercase tracking-[0.1em] after:absolute after:inset-0 after:z-10 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white/80"
             style={{
               background: `${accent}18`,
               border: `1px solid ${accent}44`,
@@ -293,10 +268,9 @@ function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
           >
             Itinerary
           </Link>
-          <button
-            type="button"
-            onClick={onTalk}
-            className="flex-1 py-3 rounded-xl font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200 hover:brightness-110"
+          <a
+            href={tripEnquiryUrl(trip)}
+            className="relative z-20 flex-1 rounded-xl py-3 text-center text-xs font-bold uppercase tracking-[0.1em] transition-all duration-200 hover:brightness-110"
             style={{
               background: "#25d366",
               color: "#fff",
@@ -304,7 +278,7 @@ function TripCard({ trip, onTalk }: { trip: Trip; onTalk: () => void }) {
             }}
           >
             Talk to Us
-          </button>
+          </a>
         </div>
       </div>
     </motion.div>
@@ -323,13 +297,7 @@ function EmptyState() {
   );
 }
 
-function SearchEmptyState({
-  query,
-  onCustomise,
-}: {
-  query: string;
-  onCustomise: () => void;
-}) {
+function SearchEmptyState({ query }: { query: string }) {
   return (
     <div className="flex flex-col items-center text-center py-16 sm:py-24 gap-4">
       <div className="text-5xl">🗺️</div>
@@ -337,16 +305,15 @@ function SearchEmptyState({
         We don&rsquo;t have &ldquo;{query}&rdquo; listed yet
       </h3>
       <p className="text-white/40 text-sm max-w-xs">
-        We can still put together a custom trip there — just tell us a bit more.
+        Ask us about future group departures to this destination.
       </p>
-      <button
-        type="button"
-        onClick={onCustomise}
+      <a
+        href={whatsappUrl(`Hi! Are you planning any group trips to ${query}?`)}
         className="mt-2 px-6 py-3 rounded-xl font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200 hover:brightness-110"
         style={{ background: BRAND_GOLD, color: "#000" }}
       >
-        Request a Custom Trip
-      </button>
+        Ask on WhatsApp
+      </a>
     </div>
   );
 }

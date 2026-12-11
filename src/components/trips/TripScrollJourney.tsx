@@ -30,6 +30,7 @@ function StackCard({
   isMobile: boolean;
 }) {
   const isLeft = day.side === "left";
+  const photo = day.detail?.photo;
   const isNear = Math.abs(index - activeValue) <= 2;
 
   const y = useTransform(activeIndex, (a) => {
@@ -69,6 +70,20 @@ function StackCard({
       className="absolute inset-0 flex items-center justify-center"
       style={{ transform, opacity, zIndex: index + 1, willChange: isNear ? "transform" : "auto" }}
     >
+      {day.detail ? (
+        <article aria-hidden={index !== activeValue} className="relative isolate flex h-[min(68svh,36rem)] lg:h-[min(70svh,42rem)] max-h-[calc(100svh-13rem)] w-[calc(100%-2.25rem)] max-w-lg flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-[#111817] shadow-xl sm:max-h-[calc(100svh-10rem)] lg:max-w-[36rem]">
+          {photo && (
+            <>
+              <Image src={photo.src} alt="" fill sizes="(min-width: 1024px) 576px, (min-width: 550px) 512px, 90vw" className="-z-30 scale-110 object-cover blur-lg" style={{ objectPosition: photo.position }} />
+              <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 576px, (min-width: 550px) 512px, 90vw" className="-z-20 object-contain object-top" />
+            </>
+          )}
+          <div className="relative isolate">
+            <div className="pointer-events-none absolute inset-x-0 -top-24 bottom-0 -z-10 bg-gradient-to-t from-[#07100e] via-[#07100e]/85 via-60% to-transparent" />
+            <DayText day={day} accent={accent} compact />
+          </div>
+        </article>
+      ) : (
       <div
         className="relative rounded-2xl overflow-hidden w-[calc(85vw-27px)] sm:w-[500px] h-[49vh] sm:h-[58vh]"
         style={{
@@ -115,6 +130,7 @@ function StackCard({
           </ul>
         </div>
       </div>
+      )}
     </motion.div>
   );
 }
@@ -128,11 +144,11 @@ function ProgressBar({ activeIndex, total, accent }: { activeIndex: MotionValue<
   );
 }
 
-function Dots({ activeIndex, total, accent }: { activeIndex: MotionValue<number>; total: number; accent: string }) {
+function Dots({ activeIndex, total, accent, detailed }: { activeIndex: MotionValue<number>; total: number; accent: string; detailed: boolean }) {
   const [current, setCurrent] = useState(0);
-  useMotionValueEvent(activeIndex, "change", (v) => setCurrent(Math.round(v)));
+  useMotionValueEvent(activeIndex, "change", (v) => setCurrent(Math.min(total - 1, detailed ? Math.floor(v + 0.001) : Math.round(v))));
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-[6px] z-[60]">
+    <div className={`absolute left-1/2 z-[60] flex -translate-x-1/2 items-center gap-[6px] ${detailed ? "bottom-[calc(env(safe-area-inset-bottom)+5rem)] sm:bottom-6" : "bottom-6"}`}>
       {Array.from({ length: total }).map((_, i) => (
         <div key={i} className="h-[4px] rounded-full transition-all duration-300"
           style={{ width: i === current ? 20 : 5, opacity: i === current ? 1 : 0.28, background: accent }} />
@@ -146,14 +162,65 @@ interface TripScrollJourneyProps {
   accent: string;
 }
 
-export default function TripScrollJourney({ days, accent }: TripScrollJourneyProps) {
+function DayText({ day, accent, compact = false }: { day: TripDay; accent: string; compact?: boolean }) {
+  return (
+    <div className={compact ? "shrink-0 p-4 sm:p-5 lg:p-7 [@media(max-height:650px)]:p-3" : "p-5 sm:p-7 lg:p-8"}>
+      <p className="text-sm font-bold" style={{ color: accent }}>Day {day.day} · {day.date}</p>
+      <h3 className={`font-script font-bold leading-tight ${compact ? "mt-1 text-xl sm:text-2xl lg:text-3xl [@media(max-height:650px)]:text-lg" : "mt-2 text-2xl xl:text-4xl"}`}>{day.title}</h3>
+      <p className={`font-medium text-white/70 ${compact ? "mt-1 text-xs sm:text-sm" : "mt-2 text-sm"}`}>{day.location}</p>
+      <p className={`leading-relaxed text-white/90 ${compact ? "mt-3 text-sm lg:text-base [@media(max-height:650px)]:mt-2 [@media(max-height:650px)]:text-[13px]/[1.4]" : "mt-5 text-base"}`}>{day.detail?.description}</p>
+      {day.detail?.note && <p className={`border-t border-white/15 leading-relaxed text-white/75 ${compact ? "mt-3 pt-2 text-xs sm:text-sm [@media(max-height:650px)]:mt-2 [@media(max-height:650px)]:text-xs/4" : "mt-5 pt-4 text-sm"}`}>{day.detail.note}</p>}
+    </div>
+  );
+}
+
+function DayList({ days, accent }: TripScrollJourneyProps) {
+  return (
+    <div className="mx-auto max-w-2xl px-5 py-12 motion-safe:hidden">
+      <h2 className="mb-6 font-script text-3xl font-bold">Day-by-day itinerary</h2>
+      <ol className="grid gap-5">
+        {days.map((day) => {
+          const photo = day.detail?.photo;
+          return (
+            <li key={day.day} className="overflow-hidden rounded-2xl border border-white/15 bg-[#151a19]">
+              {photo && (
+                <div className="relative aspect-[16/10]">
+                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 680px) 632px, 100vw" className="object-cover" style={{ objectPosition: photo.position }} />
+                </div>
+              )}
+              <DayText day={day} accent={accent} />
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export default function TripScrollJourney(props: TripScrollJourneyProps) {
+  if (!props.days.some((day) => day.detail)) return <ScrollStack {...props} />;
+
+  return (
+    <section id="itinerary" aria-label="Day-by-day itinerary" className="scroll-mt-20">
+      <DayList {...props} />
+      <div className="hidden motion-safe:block">
+        <ScrollStack {...props} detailed />
+      </div>
+    </section>
+  );
+}
+
+function ScrollStack({ days, accent, detailed = false }: TripScrollJourneyProps & { detailed?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: containerRef });
   const activeIndex = useTransform(scrollYProgress, [0, 1], [0, days.length - 0.001]);
 
   const isMobile = useIsMobile();
   const [activeValue, setActiveValue] = useState(0);
-  useMotionValueEvent(activeIndex, "change", (v) => setActiveValue(Math.round(v)));
+  useMotionValueEvent(activeIndex, "change", (value) => {
+    const index = detailed ? Math.floor(value + 0.001) : Math.round(value);
+    setActiveValue(Math.min(days.length - 1, Math.max(0, index)));
+  });
 
   // Derive a subtle background from the accent colour
   const hex = accent.replace("#", "");
@@ -191,7 +258,7 @@ export default function TripScrollJourney({ days, accent }: TripScrollJourneyPro
         </div>
 
         {/* Cards */}
-        <div className="absolute inset-0">
+        <div className={detailed ? "absolute inset-x-0 top-28 bottom-24 sm:bottom-10" : "absolute inset-0"}>
           {days.map((day, i) => {
             if (Math.abs(i - activeValue) > RENDER_WINDOW) return null;
             return (
@@ -201,7 +268,7 @@ export default function TripScrollJourney({ days, accent }: TripScrollJourneyPro
         </div>
 
         <ProgressBar activeIndex={activeIndex} total={days.length} accent={accent} />
-        <Dots        activeIndex={activeIndex} total={days.length} accent={accent} />
+        <Dots        activeIndex={activeIndex} total={days.length} accent={accent} detailed={detailed} />
       </div>
     </div>
   );

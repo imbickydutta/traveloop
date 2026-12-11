@@ -46,7 +46,7 @@ export default function TripsCarousel({ trips }: Props) {
   const hasHinted   = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const pointerStartX = useRef(0);
+  const pointerStartX = useRef<number | null>(null);
   const didDrag = useRef(false);
 
   // Recompute on mount and on resize
@@ -70,22 +70,32 @@ export default function TripsCarousel({ trips }: Props) {
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let peek: ReturnType<typeof setTimeout> | undefined;
+    let reset: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting || hasHinted.current) return;
         if (window.innerWidth >= 768) return; // desktop has visible side cards already
         hasHinted.current = true;
         // Pause auto-scroll during hint
-        pauseUntil.current = Date.now() + 4000;
+        const hintPause = Date.now() + 4000;
+        pauseUntil.current = hintPause;
         // After short settle delay, peek at card 1 then snap back
-        const t1 = setTimeout(() => setActive(1), 700);
-        const t2 = setTimeout(() => setActive(0), 1800);
-        return () => { clearTimeout(t1); clearTimeout(t2); };
+        peek = setTimeout(() => {
+          if (pauseUntil.current === hintPause) setActive(1);
+        }, 700);
+        reset = setTimeout(() => {
+          if (pauseUntil.current === hintPause) setActive(0);
+        }, 1800);
       },
       { threshold: 0.6 }
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      clearTimeout(peek);
+      clearTimeout(reset);
+    };
   }, []);
 
   const n = trips.length;
@@ -110,11 +120,16 @@ export default function TripsCarousel({ trips }: Props) {
     didDrag.current = false;
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (Math.abs(e.clientX - pointerStartX.current) > 8) didDrag.current = true;
+    const startX = pointerStartX.current;
+    if (startX !== null && Math.abs(e.clientX - startX) > 8) didDrag.current = true;
   };
   const onPointerUp = (e: React.PointerEvent) => {
-    const delta = pointerStartX.current - e.clientX;
-    if (Math.abs(delta) > 50) delta > 0 ? goTo(active + 1) : goTo(active - 1);
+    const startX = pointerStartX.current;
+    pointerStartX.current = null;
+    if (startX === null) return;
+    const delta = startX - e.clientX;
+    if (Math.abs(delta) > 8) didDrag.current = true;
+    if (Math.abs(delta) > 50) goTo(active + (delta > 0 ? 1 : -1));
   };
 
   return (
@@ -126,6 +141,12 @@ export default function TripsCarousel({ trips }: Props) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={() => { pointerStartX.current = null; }}
+        onClickCapture={(event) => {
+          if (event.detail === 0 || !didDrag.current) return;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
       >
         {trips.map((trip, index) => {
           const offset     = circOffset(index);
@@ -162,9 +183,6 @@ export default function TripsCarousel({ trips }: Props) {
                 height: isActive ? 490 : 260,
               }}
               transition={{ duration: 0.65, ease: [0.25, 0.46, 0.45, 0.94] }}
-              onClick={() => {
-                if (!didDrag.current && isAdjacent) goTo(index);
-              }}
             >
               <AnimatePresence initial={false}>
                 {isActive ? (
@@ -172,7 +190,7 @@ export default function TripsCarousel({ trips }: Props) {
                     key={`${trip.id}-active`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.55, ease: "easeInOut" } }}
+                    exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.55, ease: "easeInOut" } }}
                     transition={{ delay: 0.2, duration: 0.45, ease: "easeOut" }}
                   >
                     <TripTicketCard trip={trip} />
@@ -182,10 +200,10 @@ export default function TripsCarousel({ trips }: Props) {
                     key={`${trip.id}-side`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.2, ease: "easeIn" } }}
+                    exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.2, ease: "easeIn" } }}
                     transition={{ delay: 0.3, duration: 0.35, ease: "easeOut" }}
                   >
-                    <SideCard trip={trip} />
+                    <SideCard trip={trip} onSelect={() => goTo(index)} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -232,7 +250,7 @@ export default function TripsCarousel({ trips }: Props) {
 }
 
 /* ── Side peek card ── */
-function SideCard({ trip }: { trip: Trip }) {
+function SideCard({ trip, onSelect }: { trip: Trip; onSelect: () => void }) {
   return (
     <div
       className="relative rounded-2xl overflow-hidden bg-[#181818] border border-white/[0.08]"
@@ -241,6 +259,7 @@ function SideCard({ trip }: { trip: Trip }) {
       <Image
         src={trip.images[0]}
         alt={trip.name}
+        draggable={false}
         fill
         className="object-cover"
         sizes="300px"
@@ -251,12 +270,13 @@ function SideCard({ trip }: { trip: Trip }) {
           {trip.name}
         </p>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-white/40 text-[10px] uppercase tracking-wider">From</span>
+          <span className="text-white/40 text-[10px] uppercase tracking-wider">{trip.bookingAdvance ? "Booking advance" : "From"}</span>
           <span className="font-bold text-sm" style={{ color: trip.accentColor }}>
-            ₹{(trip.pricePerPaxINR / 1000).toFixed(0)}k
+            {trip.bookingAdvance ?? `₹${(trip.pricePerPaxINR / 1000).toFixed(0)}k`}
           </span>
         </div>
       </div>
+      <button type="button" aria-label={`Bring ${trip.name} to the centre`} onClick={onSelect} className="absolute inset-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80" />
     </div>
   );
 }

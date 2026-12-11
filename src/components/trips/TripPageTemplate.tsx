@@ -4,12 +4,14 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check, X as XIcon, CheckCircle, XCircle,
-  Ticket, Warning, Plus, Minus, ArrowLeft, WhatsappLogo,
+  Warning, Plus, Minus, ArrowLeft, WhatsappLogo,
 } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
-import TalkToUsModal from "@/components/home/TalkToUsModal";
+import { tripEnquiryUrl } from "@/data/departures";
+import TripInformation from "@/components/trips/TripInformation";
+import TripPriceBreakdown from "@/components/trips/TripPriceBreakdown";
 import TripScrollJourney from "@/components/trips/TripScrollJourney";
 import { TripPageConfig } from "@/types/trip";
 
@@ -87,10 +89,10 @@ function FadeUp({ children, delay = 0, className = "" }: { children: React.React
 export default function TripPageTemplate({
   trip, accent, heroImage, heroLabel, heroTitle, heroTagline, heroStats,
   introLines, marqueeDestinations, days,
-  inclusions, exclusions, bookingAmount, finalPayment, bookingInfoLines,
+  inclusions, exclusions, bookingAmount, finalPayment, bookingInfoLines, pricing,
   disclaimers, slots,
 }: TripPageConfig) {
-  const [modalOpen, setModalOpen]           = useState(false);
+  const enquiryUrl = tripEnquiryUrl(trip);
   const [openDisclaimer, setOpenDisclaimer] = useState<number | null>(null);
 
   // Derive rgba string from hex for tinted boxes
@@ -106,17 +108,17 @@ export default function TripPageTemplate({
         <Navbar />
 
         {/* ── Hero ── */}
-        <div className="relative h-[70vh] sm:h-screen overflow-hidden">
+        <div className="relative min-h-[75svh] sm:min-h-screen flex flex-col justify-end overflow-hidden pt-24">
           <Image src={heroImage} alt={heroTitle} fill sizes="100vw" className="object-cover object-center" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/95" />
           <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 30%, rgba(0,0,0,0.45) 100%)" }} />
 
-          <div className="absolute bottom-0 left-0 right-0 px-5 sm:px-10 pb-10 sm:pb-16">
+          <div className="relative px-5 sm:px-10 pb-10 sm:pb-16">
             <motion.p className="text-xs font-bold tracking-[0.3em] uppercase mb-3" style={{ color: accent }}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }}>
               {heroLabel}
             </motion.p>
-            <motion.h1 className="text-5xl sm:text-7xl font-script font-bold leading-none mb-4"
+            <motion.h1 className="text-4xl sm:text-7xl font-script font-bold leading-none mb-4"
               initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.7 }}>
               {heroTitle}
             </motion.h1>
@@ -134,6 +136,14 @@ export default function TripPageTemplate({
                 </div>
               ))}
             </motion.div>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <a href={enquiryUrl} className="hidden w-fit items-center gap-2 rounded-xl bg-[#25d366] px-5 py-3 text-sm font-bold text-[#07150b] sm:inline-flex">
+                <WhatsappLogo size={16} weight="fill" /> Enquire on WhatsApp
+              </a>
+              <a href="#pricing" className="text-sm font-semibold text-white underline underline-offset-4">View price breakdown</a>
+              {days.some((day) => day.detail) && <a href="#itinerary" className="text-sm font-semibold text-white underline underline-offset-4">Day-by-day itinerary</a>}
+              {pricing && <a href="#trip-information" className="text-sm font-semibold text-white underline underline-offset-4">Booking terms</a>}
+            </div>
           </div>
         </div>
 
@@ -147,10 +157,11 @@ export default function TripPageTemplate({
           <FadeUp>
             <p className="text-white/60 leading-relaxed text-sm sm:text-base">{introLines[0]}</p>
           </FadeUp>
-          <FadeUp delay={0.15}>
-            <p className="text-white/60 leading-relaxed text-sm sm:text-base mt-4"
-              dangerouslySetInnerHTML={{ __html: introLines[1] }} />
-          </FadeUp>
+          {introLines[1] && (
+            <FadeUp delay={0.15}>
+              <p className="text-white/60 leading-relaxed text-sm sm:text-base mt-4">{introLines[1]}</p>
+            </FadeUp>
+          )}
         </div>
 
         {/* ── Slot: after intro ── */}
@@ -163,7 +174,7 @@ export default function TripPageTemplate({
         {slots?.afterJourney}
 
         {/* ── Rest ── */}
-        <div className="max-w-3xl mx-auto px-5 sm:px-6 pb-12 sm:pb-20">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 pb-24 sm:pb-20">
 
           <FadeUp className="mb-14 pt-10">
             <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/25 mb-2">Trip Details</p>
@@ -230,45 +241,46 @@ export default function TripPageTemplate({
           {slots?.afterInclusions}
 
           <FadeUp className="mb-14">
-            <h2 className="text-2xl sm:text-3xl font-script font-bold mb-6">
+            <h2 id="pricing" className="mb-6 scroll-mt-24 font-script text-2xl font-bold sm:text-3xl">
               Pricing & <span className="italic" style={{ color: accent }}>Booking</span>
             </h2>
-            <div className="rounded-2xl p-6 sm:p-8 mb-6" style={{ background: tint, border: `1px solid ${accent}30` }}>
-              <div className="flex flex-col sm:flex-row gap-6 sm:gap-10 mb-6">
-                <div>
-                  <p className="text-[10px] font-bold tracking-widest uppercase text-white/35 mb-1">Booking Amount</p>
-                  <p className="text-3xl font-black" style={{ color: accent }}>{bookingAmount}</p>
-                  <p className="text-white/35 text-xs mt-1">Per person advance</p>
+            {pricing ? (
+              <TripPriceBreakdown pricing={pricing} accent={accent} />
+            ) : (
+              <div className="rounded-2xl p-6 sm:p-8 mb-6" style={{ background: tint, border: `1px solid ${accent}30` }}>
+                <div className="flex flex-col sm:flex-row gap-6 sm:gap-10 mb-6">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-widest uppercase text-white/35 mb-1">Booking Amount</p>
+                    <p className="text-3xl font-black" style={{ color: accent }}>{bookingAmount}</p>
+                    <p className="text-white/35 text-xs mt-1">Per person advance</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold tracking-widest uppercase text-white/35 mb-1">Final Payment</p>
+                    <p className="text-3xl font-black text-white">{finalPayment}</p>
+                    <p className="text-white/35 text-xs mt-1">Per person balance</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold tracking-widest uppercase text-white/35 mb-1">Final Payment</p>
-                  <p className="text-3xl font-black text-white">{finalPayment}</p>
-                  <p className="text-white/35 text-xs mt-1">Due 30 days before departure</p>
-                </div>
+                {bookingInfoLines && bookingInfoLines.length > 0 && (
+                  <div className="border-t pt-4 text-xs text-white/35 space-y-2" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+                    {bookingInfoLines.map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
+                  </div>
+                )}
               </div>
-              {bookingInfoLines && bookingInfoLines.length > 0 && (
-                <div className="border-t pt-4 text-xs text-white/35 space-y-2" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
-                  {bookingInfoLines.map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button onClick={() => setModalOpen(true)}
-                className="flex-1 flex items-center justify-center gap-2 rounded-2xl py-4 font-bold text-sm tracking-widest uppercase transition-all duration-300 hover:brightness-110"
-                style={{ background: accent, color: "#000", boxShadow: `0 4px 28px ${accent}40` }}>
-                <Ticket size={16} weight="bold" /> Book Your Spot
-              </button>
-              <button onClick={() => setModalOpen(true)}
+            )}
+            <div className="mt-5 flex flex-col sm:flex-row gap-3">
+              <a href={enquiryUrl}
                 className="flex-1 flex items-center justify-center gap-2 rounded-2xl py-4 font-bold text-sm tracking-widest uppercase transition-all duration-200 hover:brightness-110"
                 style={{ background: "#25d366", color: "#fff", boxShadow: "0 4px 20px rgba(37,211,102,0.28)" }}>
-                <WhatsappLogo size={16} weight="fill" /> Talk to Us
-              </button>
+                <WhatsappLogo size={16} weight="fill" /> Enquire on WhatsApp
+              </a>
             </div>
           </FadeUp>
 
-          <FadeUp className="mb-20">
+          <TripInformation slug={trip.slug} advance={bookingAmount} accent={accent} enquiryUrl={enquiryUrl} />
+
+          {disclaimers.length > 0 && <FadeUp className="mb-20">
             <h3 className="text-sm font-bold tracking-widest uppercase text-white/20 mb-4">Important Notes</h3>
             <div className="space-y-2">
               {disclaimers.map((d, i) => (
@@ -296,7 +308,7 @@ export default function TripPageTemplate({
                 </div>
               ))}
             </div>
-          </FadeUp>
+          </FadeUp>}
 
           <div className="flex flex-col items-start gap-2">
             <Link href="/trips" className="inline-flex items-center gap-1.5 text-xs text-white/35 hover:text-white/70 transition-colors">
@@ -311,20 +323,14 @@ export default function TripPageTemplate({
         {/* ── Sticky mobile CTA ── */}
         <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-2 p-4"
           style={{ background: "linear-gradient(to top, rgba(6,6,6,0.98) 60%, transparent)" }}>
-          <button onClick={() => setModalOpen(true)}
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider"
-            style={{ background: accent, color: "#000" }}>
-            <Ticket size={15} weight="bold" /> Book Spot
-          </button>
-          <button onClick={() => setModalOpen(true)}
+          <a href={enquiryUrl}
             className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider"
             style={{ background: "#25d366", color: "#fff" }}>
-            <WhatsappLogo size={15} weight="fill" /> Talk to Us
-          </button>
+            <WhatsappLogo size={15} weight="fill" /> Enquire on WhatsApp
+          </a>
         </div>
       </div>
 
-      {modalOpen && <TalkToUsModal trip={trip} onClose={() => setModalOpen(false)} />}
     </div>
   );
 }

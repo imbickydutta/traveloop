@@ -1,9 +1,5 @@
-import { notFound } from "next/navigation";
-import TripPageTemplate from "@/components/trips/TripPageTemplate";
-import { fetchTripConfig } from "@/lib/api/trips";
+import { redirect } from "next/navigation";
 
-export default async function EgyptVibesPage() {
-  const config = await fetchTripConfig("egypt-vibes");
-  if (!config) notFound();
-  return <TripPageTemplate {...config} />;
+export default function TripRedirect() {
+  redirect("/trips");
 }

@@ -6,15 +6,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Ticket } from "@phosphor-icons/react";
 import { Trip } from "@/types/trip";
-import TalkToUsModal from "./TalkToUsModal";
+import { tripEnquiryUrl } from "@/data/departures";
 
 interface Props {
   trip: Trip;
 }
 
 export default function TripTicketCard({ trip }: Props) {
-  const [modalOpen, setModalOpen] = useState(false);
-
   const earlyBirdPrice = trip.earlyBirdPercent
     ? Math.round(trip.pricePerPaxINR * (1 - trip.earlyBirdPercent / 100))
     : null;
@@ -29,7 +27,7 @@ export default function TripTicketCard({ trip }: Props) {
     >
       {/* ── Ticket outer shell ── */}
       <div
-        className="relative bg-[#181818] rounded-[20px] overflow-visible"
+        className="relative isolate overflow-visible rounded-[20px] bg-[#181818]"
         style={{
           border: "1px solid rgba(255,255,255,0.1)",
           boxShadow: "0 12px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06)",
@@ -107,13 +105,13 @@ export default function TripTicketCard({ trip }: Props) {
             {/* Price */}
             <div className="text-right">
               <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-white/35 mb-1">
-                {earlyBirdPrice ? "Early Bird" : "Per Pax"}
+                {trip.bookingAdvance ? "Booking advance per person" : earlyBirdPrice ? "Early Bird" : "Per Pax"}
               </p>
               <p
                 className="text-[22px] font-black leading-none tracking-tight"
                 style={{ color: trip.accentColor }}
               >
-                {formatINR(earlyBirdPrice ?? trip.pricePerPaxINR)}
+                {trip.bookingAdvance ?? formatINR(earlyBirdPrice ?? trip.pricePerPaxINR)}
               </p>
               {earlyBirdPrice && (
                 <div className="flex items-center justify-end gap-1.5 mt-1.5">
@@ -143,7 +141,9 @@ export default function TripTicketCard({ trip }: Props) {
             {/* Primary: Grab This Ticket */}
             <Link
               href={`/trips/${trip.slug}`}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-xs tracking-[0.1em] uppercase transition-all duration-300"
+              aria-label={`View itinerary for ${trip.name}`}
+              draggable={false}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold uppercase tracking-[0.1em] transition-all duration-300 after:absolute after:inset-0 after:z-30 after:rounded-[20px] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white/80"
               style={{
                 background: "#111",
                 border: "1px solid rgba(255,255,255,0.1)",
@@ -166,10 +166,10 @@ export default function TripTicketCard({ trip }: Props) {
               Itinerary
             </Link>
 
-            {/* Secondary: Talk to Us → opens WhatsApp modal */}
-            <button
-              onClick={() => setModalOpen(true)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200 hover:brightness-110"
+            {/* WhatsApp enquiry */}
+            <a
+              href={tripEnquiryUrl(trip)}
+              className="relative z-40 flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-xs tracking-[0.1em] uppercase transition-all duration-200 hover:brightness-110"
               style={{
                 background: "#25d366",
                 color: "#fff",
@@ -178,15 +178,11 @@ export default function TripTicketCard({ trip }: Props) {
             >
               <WhatsAppDot />
               Talk to Us
-            </button>
+            </a>
           </div>
         </div>
       </div>
 
-      {/* ── WhatsApp modal ── */}
-      {modalOpen && (
-        <TalkToUsModal trip={trip} onClose={() => setModalOpen(false)} />
-      )}
     </motion.div>
   );
 }
@@ -241,6 +237,7 @@ function ImageSlideshow({ images, tripId }: { images: string[]; tripId: string }
             <Image
               src={src}
               alt=""
+              draggable={false}
               fill
               className="object-cover"
               sizes={SIZES}
@@ -252,7 +249,7 @@ function ImageSlideshow({ images, tripId }: { images: string[]; tripId: string }
 
       {/* Slide indicators — sit above the name, bottom-right */}
       {images.length > 1 && (
-        <div className="absolute bottom-12 right-4 flex gap-1 z-20">
+        <div className="absolute bottom-12 right-4 z-40 flex gap-1">
           {images.map((_, i) => (
             <button
               key={i}
