@@ -10,6 +10,18 @@ const RENDER_WINDOW   = 2;
 const SCROLL_PER_CARD = 80;
 const TILTS           = [0, -4, 3, -5, 3.5, -3, 4.5, -3.5, 2.5];
 
+function DayNumber({ number, accent }: { number: number; accent: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-4 top-4 z-10 rounded-xl border border-white/20 bg-black/80 px-3 py-2 text-4xl font-black leading-none tracking-tighter tabular-nums sm:left-5 sm:top-5 sm:text-5xl lg:text-6xl"
+      style={{ color: accent }}
+    >
+      {String(number).padStart(2, "0")}
+    </span>
+  );
+}
+
 function useIsMobile() {
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
@@ -76,6 +88,7 @@ function StackCard({
             <>
               <Image src={photo.src} alt="" fill sizes="(min-width: 1024px) 576px, (min-width: 550px) 512px, 90vw" className="-z-30 scale-110 object-cover blur-lg" style={{ objectPosition: photo.position }} />
               <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 576px, (min-width: 550px) 512px, 90vw" className="-z-20 object-contain object-top" />
+              <DayNumber number={day.day} accent={accent} />
             </>
           )}
           <div className="relative isolate">
@@ -97,7 +110,7 @@ function StackCard({
           style={{ background: "linear-gradient(to top, rgba(0,0,0,0.93) 0%, rgba(0,0,0,0.55) 55%, transparent 100%)" }} />
 
         {/* Day number + date */}
-        <div className={`absolute top-5 ${isLeft ? "left-5" : "right-5"} flex flex-col ${isLeft ? "items-start" : "items-end"}`}>
+        <div className="absolute left-5 top-5 flex flex-col items-start">
           <span className="font-black leading-none tracking-tighter" style={{ fontSize: "clamp(2.8rem, 9vh, 4.5rem)", color: accent }}>
             {String(day.day).padStart(2, "0")}
           </span>
@@ -186,6 +199,7 @@ function DayList({ days, accent }: TripScrollJourneyProps) {
               {photo && (
                 <div className="relative aspect-[16/10]">
                   <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 680px) 632px, 100vw" className="object-cover" style={{ objectPosition: photo.position }} />
+                  <DayNumber number={day.day} accent={accent} />
                 </div>
               )}
               <DayText day={day} accent={accent} />

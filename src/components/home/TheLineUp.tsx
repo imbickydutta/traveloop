@@ -19,7 +19,7 @@ const item: Variants = {
 
 export default function TheLineUp({ trips }: { trips: Trip[] }) {
   return (
-    <section id="lineup" className="relative flex h-[100dvh] snap-start flex-col justify-center overflow-hidden pt-16 pb-6 sm:h-auto sm:min-h-[100dvh] sm:pt-24 sm:pb-8">
+    <section id="lineup" className="relative flex min-h-[100dvh] snap-start flex-col justify-center overflow-hidden pt-20 pb-6 sm:pt-24 sm:pb-8">
 
       {/* ── Fixed background — persists into featured trips as you scroll ── */}
       <div className="fixed inset-0 pointer-events-none" style={{

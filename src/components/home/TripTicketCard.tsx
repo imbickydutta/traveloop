@@ -36,7 +36,7 @@ export default function TripTicketCard({ trip }: Props) {
         {/* ══════════════════════════════════
             TOP — Image slideshow
         ══════════════════════════════════ */}
-        <div className="relative h-[320px] rounded-t-[20px] overflow-hidden">
+        <div className="relative h-[clamp(10rem,34dvh,20rem)] overflow-hidden rounded-t-[20px] sm:h-[320px]">
           <ImageSlideshow images={trip.images} tripId={trip.id} />
 
           {/* Gradient: dark at top (for tags) and bottom (for name) */}
@@ -67,7 +67,7 @@ export default function TripTicketCard({ trip }: Props) {
 
           {/* Destination name — bottom left */}
           <div className="absolute bottom-4 left-5 right-5 z-20">
-            <p className="text-white font-black text-[28px] italic tracking-tight leading-none uppercase">
+            <p className="text-2xl font-black uppercase leading-none tracking-tight text-white italic sm:text-[28px]">
               {trip.name}
             </p>
           </div>
@@ -85,16 +85,16 @@ export default function TripTicketCard({ trip }: Props) {
         {/* ══════════════════════════════════
             BOTTOM — Ticket body
         ══════════════════════════════════ */}
-        <div className="px-5 pt-4 pb-4">
+        <div className="px-4 py-3 sm:px-5 sm:py-4">
 
           {/* Row 1: DATES  |  PRICE */}
-          <div className="flex items-start justify-between mb-4">
+          <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
             {/* Dates */}
             <div>
               <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-white/35 mb-1">
                 Dates
               </p>
-              <p className="text-[22px] font-black text-white leading-none tracking-tight">
+              <p className="text-lg font-black leading-none tracking-tight text-white sm:text-[22px]">
                 {trip.dateDisplay}
               </p>
               <p className="text-[11px] font-semibold text-white/40 mt-1.5 tracking-wider">
@@ -108,7 +108,7 @@ export default function TripTicketCard({ trip }: Props) {
                 {trip.bookingAdvance ? "Booking advance per person" : earlyBirdPrice ? "Early Bird" : "Per Pax"}
               </p>
               <p
-                className="text-[22px] font-black leading-none tracking-tight"
+                className="text-lg font-black leading-none tracking-tight sm:text-[22px]"
                 style={{ color: trip.accentColor }}
               >
                 {trip.bookingAdvance ?? formatINR(earlyBirdPrice ?? trip.pricePerPaxINR)}
@@ -134,7 +134,7 @@ export default function TripTicketCard({ trip }: Props) {
           </div>
 
           {/* Divider */}
-          <div className="border-t border-white/[0.07] mb-4" />
+          <div className="mb-3 border-t border-white/[0.07] sm:mb-4" />
 
           {/* ── Two action buttons ── */}
           <div className="flex gap-2.5">

@@ -19,14 +19,8 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
   const isHome = pathname === "/";
 
   const [mobileOpen, setMobileOpen]   = useState(false);
-  // On home: starts hidden, reveals once user scrolls past 10px (synced with BrandReveal).
-  // Off home: BrandReveal is suppressed, so the small navbar logo must show immediately.
-  const [brandVisible, setBrandVisible] = useState(!isHome);
-
-  useEffect(() => {
-    // Sync state when navigating between home and other routes.
-    setBrandVisible(!isHome);
-  }, [isHome]);
+  const [scrolled, setScrolled] = useState(false);
+  const brandVisible = !isHome || scrolled;
 
   useEffect(() => {
     // Only the home page has a scroll-driven brand reveal. Off-home, the small
@@ -46,10 +40,16 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
       } else {
         return;
       }
-      setBrandVisible(scrollY > 10);
+      setScrolled(scrollY > 10);
     };
+    const initialFrame = requestAnimationFrame(() => {
+      setScrolled(Math.max(window.scrollY, document.querySelector("main")?.scrollTop ?? 0) > 10);
+    });
     document.addEventListener("scroll", onScroll, { passive: true, capture: true });
-    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+    return () => {
+      cancelAnimationFrame(initialFrame);
+      document.removeEventListener("scroll", onScroll, { capture: true });
+    };
   }, [isHome]);
 
   // Lock body scroll when mobile menu is open
@@ -61,7 +61,7 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
   return (
     <>
       {/* ── Brand reveal — only animates on the home page ── */}
-      <BrandReveal hidden={mobileOpen || !isHome} />
+      <BrandReveal hidden={mobileOpen || !isHome} scrolled={scrolled} />
 
       {/* ── Header — z-[65] so it always sits above the mobile overlay ── */}
       <motion.header

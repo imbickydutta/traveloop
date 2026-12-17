@@ -136,8 +136,8 @@ export default function TripsCarousel({ trips }: Props) {
     <div className="select-none" ref={containerRef}>
       {/* ── Card stage ── */}
       <div
-        className="relative overflow-hidden cursor-grab active:cursor-grabbing"
-        style={{ height: 506, touchAction: "pan-y" }}
+        className="relative cursor-grab overflow-hidden py-2 active:cursor-grabbing"
+        style={{ touchAction: "pan-y" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -158,10 +158,9 @@ export default function TripsCarousel({ trips }: Props) {
           return (
             <motion.div
               key={trip.id}
-              className="absolute overflow-hidden"
+              className={`grid grid-cols-[minmax(0,1fr)] overflow-hidden ${isActive ? "relative" : "absolute top-2"}`}
               style={{
                 left: "50%",
-                top: 8,
                 zIndex: isActive ? 10 : isAdjacent ? 5 : 1,
               }}
               initial={{
@@ -173,14 +172,12 @@ export default function TripsCarousel({ trips }: Props) {
                 scale: 0.9,
                 opacity: 0,
                 width: dims.sideW,
-                height: 260,
               }}
               animate={{
                 x: cardX(offset, dims),
                 scale: isActive ? 1 : 0.9,
                 opacity: isActive ? 1 : isAdjacent ? 0.5 : 0,
                 width: isActive ? dims.activeW : dims.sideW,
-                height: isActive ? 490 : 260,
               }}
               transition={{ duration: 0.65, ease: [0.25, 0.46, 0.45, 0.94] }}
             >
@@ -188,6 +185,8 @@ export default function TripsCarousel({ trips }: Props) {
                 {isActive ? (
                   <motion.div
                     key={`${trip.id}-active`}
+                    className="col-start-1 row-start-1"
+                    style={{ width: dims.activeW }}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.55, ease: "easeInOut" } }}
@@ -198,6 +197,8 @@ export default function TripsCarousel({ trips }: Props) {
                 ) : (
                   <motion.div
                     key={`${trip.id}-side`}
+                    className="col-start-1 row-start-1"
+                    style={{ width: dims.sideW }}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.2, ease: "easeIn" } }}
